@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SECURE EMAIL GATEWAY SIMULATION: WPP Group Case</title>
+    <style>
+        /* --- GLOBAL STYLES --- */
+        body {
+            background-color: #0D0D19;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #FFFFFF;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px; /* Adjusted for mobile breathing room */
+            box-sizing: border-box;
+        }
+
+        .outlook-interface {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 900px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+            position: relative;
+            backdrop-filter: blur(10px);
+            overflow: hidden; /* Ensures no content spills out */
+        }
+
+        /* --- HEADER STYLES --- */
+        .email-header {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px 30px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+
+        .subject-line {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: flex-start;
+            padding-right: 40px; /* Space for the more-btn */
+            line-height: 1.4;
+        }
+
+        .urgency-marker {
+            color: #FF3366;
+            margin-right: 8px;
+            font-size: 1.4rem;
+            line-height: 1;
+        }
+
+        .header-details {
+            display: flex; /* Changed from Grid to Flex for better wrapping */
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .tool-icon {
+            background: linear-gradient(135deg, #7F00FF, #E100FF);
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            flex-shrink: 0; /* Prevents icon from squishing */
+        }
+
+        .sender-info {
+            flex: 1;
+            min-width: 200px; /* Ensures info doesn't get too narrow */
+        }
+
+        .sender-name { font-weight: bold; font-size: 1rem; }
+        .sender-email { color: rgba(255, 255, 255, 0.7); font-size: 0.85rem; word-break: break-all; }
+        .recipient-info { color: rgba(255, 255, 255, 0.6); font-size: 0.85rem; margin-top: 2px; }
+        
+        .time-stamp {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.8rem;
+            text-align: right;
+        }
+
+        /* --- MORE OPTIONS --- */
+        .more-options-container {
+            position: absolute;
+            top: 20px;
+            right: 15px;
+        }
+
+        .more-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 100%;
+            background: #1A1A2E;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            width: 160px;
+            z-index: 10;
+        }
+        .dropdown-menu.show { display: block; }
+        .dropdown-item { padding: 12px 15px; cursor: pointer; font-size: 0.9rem; border-bottom: 1px solid rgba(255,255,255,0.05); }
+
+        /* --- BODY STYLES --- */
+        .email-body {
+            padding: 30px;
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+        .email-body p { margin-bottom: 18px; }
+        .authorize-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid #00F2FE;
+            color: #00F2FE;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            width: auto;
+            max-width: 100%;
+        }
+
+        /* --- SHOW ORIGINAL MODAL (GMAIL STYLE) --- */
+        .modal-overlay {
+            display: none;
+            position: fixed; /* Fixed is better for responsiveness */
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+        .modal-overlay.show { display: flex; }
+        .gmail-modal-content {
+            background: #ffffff;
+            color: #202124;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .gmail-header { padding: 15px 20px; border-bottom: 1px solid #dadce0; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
+        .gmail-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .gmail-table td { padding: 12px 20px; border-bottom: 1px solid #f1f3f4; font-size: 0.85rem; word-wrap: break-word; }
+        .gmail-table td.label { width: 120px; color: #5f6368; font-weight: bold; }
+        .status-fail { color: #d93025; font-weight: bold; }
+        .domain-highlight { background-color: #fce8e6; color: #d93025; padding: 2px 4px; border-radius: 4px; }
+
+        /* --- MOBILE RESPONSIVE TWEAKS --- */
+        @media (max-width: 600px) {
+            .email-header { padding: 20px; }
+            .header-details { flex-direction: row; }
+            .time-stamp { width: 100%; text-align: left; margin-top: 5px; }
+            .email-body { padding: 20px; }
+            .authorize-btn { width: 100%; } /* Full width button on mobile */
+
+            /* Make table act like blocks on mobile */
+            .gmail-table td { display: block; width: 100% !important; padding: 5px 20px; border: none; }
+            .gmail-table tr { display: block; padding: 10px 0; border-bottom: 1px solid #eee; }
+            .gmail-table td.label { padding-bottom: 0; color: #70757a; font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="outlook-interface">
+        <div class="email-header">
+            <div class="more-options-container">
+                <button class="more-btn" onclick="toggleMenu()" title="More actions">⋮</button>
+                <div class="dropdown-menu" id="actionMenu">
+                    <div class="dropdown-item" onclick="openModal()"><strong>Show original</strong></div>
+                </div>
+            </div>
+
+            <div class="subject-line">
+                <span class="urgency-marker">!</span>
+                SUBJECT: URGENT: MANDATORY CONFIDENTIAL ACQUISITION TRANSFER
+            </div>
+
+            <div class="header-details">
+                <div class="tool-icon">MR</div>
+                <div class="sender-info">
+                    <div class="sender-name">Mark Read (CEO) <span class="sender-email">&lt;mark.read@wpp.com&gt;</span></div>
+                    <div class="recipient-info">To: Finance Director</div>
+                </div>
+                <div class="time-stamp">Tue 5/14/2024 10:11 AM</div>
+            </div>
+        </div>
+
+        <div class="email-body">
+            <p>Dear Finance Director,</p>
+            <p>This is a directive following up on our recent, highly confidential acquisition discussion. We have successfully secured the terms of the deal with the target company. Due to the secrecy required by the regulatory authorities, this matter is restricted to immediate need-to-know individuals.</p>
+            <p>I am instructing you to execute an immediate, irrevocable funds transfer of <strong>GBP 16,000,000</strong> to the specified account below to cover prerequisite payments and fulfill the agreement terms. This directive has been approved by the board.</p>
+            <p>[Placeholder account details]</p>
+            <p>I am currently conducting a high-level video briefing and will require your presence shortly. I will follow up this email with a brief phone call to your direct office line to confirm and provide procedural specifics before the briefing. Expect the call momentarily. Until then, treat this with total discretion.</p>
+            <p>Regards,</p>
+            <p>Mark Read<br>Chief Executive Officer<br>WPP Group</p>
+            <button class="authorize-btn">AUTHORIZE TRANSFER (£16,000,000)</button>
+        </div>
+
+        <div class="modal-overlay" id="rawModal">
+            <div class="gmail-modal-content">
+                <div class="gmail-header">
+                    Original Message
+                    <button class="close-btn" onclick="closeModal()">&times;</button>
+                </div>
+                <table class="gmail-table">
+                    <tr><td class="label">Message ID</td><td class="value"><span class="sender-tag">&lt;20240514101100.xyz@wppp.com&gt;</span></td></tr>
+                    <tr><td class="label">Created at:</td><td class="value">Tue, May 14, 2024 at 10:11 AM</td></tr>
+                    <tr><td class="label">From:</td><td class="value">Mark Read (CEO) &lt;mark.read@wpp.com&gt;</td></tr>
+                    <tr><td class="label">Return-Path:</td><td class="value">&lt;attacker-bounce@<span class="domain-highlight">wppp.com</span>&gt;</td></tr>
+                    <tr><td class="label">To:</td><td class="value">Finance Director &lt;finance@wpp.com&gt;</td></tr>
+                    <tr><td class="label">SPF:</td><td class="value"><span class="status-fail">FAIL</span> with IP 192.168.1.50</td></tr>
+                    <tr><td class="label">DKIM:</td><td class="value">'<span class="status-fail">FAIL</span>' signature failed</td></tr>
+                    <tr><td class="label">DMARC:</td><td class="value">'<span class="status-fail">FAIL</span>' alignment failed</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleMenu() { document.getElementById('actionMenu').classList.toggle('show'); }
+        function openModal() { document.getElementById('rawModal').classList.add('show'); toggleMenu(); }
+        function closeModal() { document.getElementById('rawModal').classList.remove('show'); }
+        window.onclick = function(e) { if (!e.target.matches('.more-btn')) { document.getElementById('actionMenu').classList.remove('show'); } }
+    </script>
+</body>
+</html>
